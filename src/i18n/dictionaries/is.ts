@@ -135,6 +135,7 @@ const is: Dictionary = {
     confirmExpiredBody: 'Skráðu þig aftur til að fá nýjan tengil.',
     confirmInvalidHeading: 'Tengillinn er ógildur',
     confirmInvalidBody: 'Hann gæti hafa verið notaður eða afritaður rangt.',
+    unsubscribePromptHeading: 'Afskrá þig af mánaðarlega bréfinu?',
     unsubscribeHeading: 'Áskriftin er afskráð',
     unsubscribeBody: 'Takk fyrir að lesa hingað til.',
     resubscribe: 'Skrá aftur',

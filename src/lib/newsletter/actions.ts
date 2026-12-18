@@ -193,6 +193,44 @@ export async function confirmSubscriptionAction(
   return { status: result.error === 'expired' ? 'expired' : 'invalid' };
 }
 
+export type UnsubscribeTokenState = 'subscribed' | 'unsubscribed' | 'invalid';
+
+/**
+ * Read-only token check for rendering the unsubscribe page. Like the confirm
+ * page, loading it must not change anything: mail scanners open every link.
+ * Unsubscribing takes a button press (unsubscribeAction). The RFC 8058
+ * one-click POST in /api/unsubscribe is an explicit action and stays direct.
+ */
+export async function checkUnsubscribeToken(
+  token: string | undefined,
+): Promise<UnsubscribeTokenState> {
+  if (!token) return 'invalid';
+  try {
+    const row = (
+      await db
+        .select({ status: subscribers.status })
+        .from(subscribers)
+        .where(eq(subscribers.unsubscribeToken, token))
+        .limit(1)
+    )[0];
+    if (!row) return 'invalid';
+    return row.status === 'unsubscribed' ? 'unsubscribed' : 'subscribed';
+  } catch {
+    return 'invalid';
+  }
+}
+
+export type UnsubscribeFormState = { status: 'idle' | 'unsubscribed' | 'invalid' };
+
+export async function unsubscribeAction(
+  _prev: UnsubscribeFormState,
+  formData: FormData,
+): Promise<UnsubscribeFormState> {
+  const token = formData.get('token');
+  const result = await unsubscribe(typeof token === 'string' ? token : '');
+  return { status: result.success ? 'unsubscribed' : 'invalid' };
+}
+
 export async function unsubscribe(token: string): Promise<ActionResult> {
   if (!token) return { success: false, error: 'invalid_token' };
 
