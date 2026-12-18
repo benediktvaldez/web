@@ -4,6 +4,7 @@ import { useState, useTransition } from 'react';
 import type { Locale } from '@/i18n/config';
 import type { Dictionary } from '@/i18n/dictionaries/en';
 import { subscribe } from '@/lib/newsletter/actions';
+import { Turnstile, TURNSTILE_SITE_KEY } from '@/components/Turnstile/Turnstile';
 import styles from './SubscribeForm.module.css';
 
 interface Props {
@@ -20,6 +21,11 @@ export function SubscribeForm({ locale, t, variant = 'inline' }: Props) {
   const [error, setError] = useState('');
   const [submitted, setSubmitted] = useState(false);
   const [isPending, startTransition] = useTransition();
+  const [honeypot, setHoneypot] = useState('');
+  const [turnstileToken, setTurnstileToken] = useState('');
+  // Turnstile tokens are single use: bump this to remount the widget for a new one.
+  const [turnstileKey, setTurnstileKey] = useState(0);
+  const waitingForTurnstile = Boolean(TURNSTILE_SITE_KEY) && !turnstileToken;
 
   const handleSubmit = (event: React.FormEvent) => {
     event.preventDefault();
@@ -33,12 +39,20 @@ export function SubscribeForm({ locale, t, variant = 'inline' }: Props) {
     }
 
     startTransition(async () => {
-      const result = await subscribe({ email: trimmed, locale });
+      const result = await subscribe({ email: trimmed, locale, turnstileToken, honeypot });
       if (result.success) {
         setSubmitted(true);
-      } else {
-        setError(t.error);
+        return;
       }
+      setTurnstileToken('');
+      setTurnstileKey((k) => k + 1);
+      setError(
+        result.error === 'rate_limited'
+          ? t.rateLimited
+          : result.error === 'verification_failed'
+            ? t.verificationFailed
+            : t.error,
+      );
     });
   };
 
@@ -88,11 +102,23 @@ export function SubscribeForm({ locale, t, variant = 'inline' }: Props) {
         <button
           type="submit"
           className={styles.submitButton}
-          disabled={isPending || !isValidEmail(email.trim())}
+          disabled={isPending || waitingForTurnstile || !isValidEmail(email.trim())}
         >
           {isPending ? '...' : t.submit}
         </button>
       </div>
+      {/* Honeypot: hidden from people and assistive tech, filled in by naive bots. */}
+      <input
+        className={styles.honeypot}
+        type="text"
+        name="website"
+        tabIndex={-1}
+        autoComplete="off"
+        value={honeypot}
+        onChange={(e) => setHoneypot(e.target.value)}
+        aria-hidden="true"
+      />
+      <Turnstile key={turnstileKey} locale={locale} onToken={setTurnstileToken} />
       {emailError && <p className={styles.fieldError}>{emailError}</p>}
       {error && <p className={styles.error}>{error}</p>}
       <p className={styles.privacy}>{t.privacy}</p>
