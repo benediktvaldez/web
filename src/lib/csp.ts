@@ -3,7 +3,8 @@
  *
  * `nonce` is embedded for inline scripts (JSON-LD in the root layout, the
  * Umami tracker `<Script>` tag). Third-party hosts are allowlisted explicitly
- * (Speed Insights, Vercel Toolbar, the self-hosted Umami origin).
+ * (Speed Insights, Vercel Toolbar, the self-hosted Umami origin, Cloudflare
+ * Turnstile, which loads a script and renders its challenge in an iframe).
  *
  * `style-src` includes `'unsafe-inline'` because React components emit
  * `style` attributes with CSS custom properties (per-page gradients, page
@@ -16,11 +17,12 @@
 export function buildCspPolicy(nonce: string): string {
   return [
     `default-src 'self'`,
-    `script-src 'self' 'nonce-${nonce}' https://stats.valdez.is https://va.vercel-scripts.com https://vercel.live`,
+    `script-src 'self' 'nonce-${nonce}' https://stats.valdez.is https://va.vercel-scripts.com https://vercel.live https://challenges.cloudflare.com`,
     `style-src 'self' 'unsafe-inline'`,
     `img-src 'self' data: https: blob:`,
     `font-src 'self' data:`,
     `connect-src 'self' https://stats.valdez.is https://vitals.vercel-insights.com https://vercel.live wss://vercel.live`,
+    `frame-src https://challenges.cloudflare.com`,
     `frame-ancestors 'none'`,
     `base-uri 'self'`,
     `form-action 'self'`,

@@ -1,0 +1,4 @@
+/* Empty until Cloudflare decides to show a checkbox, so take no space then. */
+.widget:empty {
+  display: none;
+}

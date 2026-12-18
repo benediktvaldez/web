@@ -128,6 +128,8 @@ const en = {
     submit: 'Subscribe',
     invalidEmail: 'Please enter a valid email address',
     error: 'Something went wrong. Please try again.',
+    rateLimited: 'Too many signups today. Please try again tomorrow.',
+    verificationFailed: 'Could not verify you are human. Please try again.',
     privacy: 'Just the monthly note. Unsubscribe any time.',
     successHeading: 'Almost there',
     successBody: 'Check your inbox to confirm.',
@@ -242,6 +244,8 @@ export type Dictionary = {
     submit: string;
     invalidEmail: string;
     error: string;
+    rateLimited: string;
+    verificationFailed: string;
     privacy: string;
     successHeading: string;
     successBody: string;
