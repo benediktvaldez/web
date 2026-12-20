@@ -115,6 +115,16 @@ const en = {
     message: "This page doesn't exist. Maybe it never did.",
     link: 'Take me home',
   },
+  budget: {
+    title: 'budget: privacy and terms',
+    paragraphs: [
+      'budget is a personal, non-commercial budgeting tool. Its only user is its owner, Benedikt Valdez.',
+      "Through Enable Banking it reads balances and transactions from the owner's own bank accounts. Access is read-only: it cannot make payments or change anything at the bank.",
+      "The data is stored only on the owner's own computer. It is never sold, shared or sent to third parties, and nobody else's data is accessed.",
+      "The tool is provided as is, for the owner's private use. There are no other users and no terms beyond these.",
+    ],
+    contact: 'Questions:',
+  },
   subscribe: {
     title: 'Subscribe',
     metaDescription: 'A monthly note from Benedikt. Once a month, never more, sometimes less.',
@@ -230,6 +240,7 @@ export type Dictionary = {
     error: string;
   };
   notFound: { heading: string; message: string; link: string };
+  budget: { title: string; paragraphs: string[]; contact: string };
   subscribe: {
     title: string;
     metaDescription: string;

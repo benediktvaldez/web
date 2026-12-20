@@ -54,3 +54,18 @@ test.describe('middleware redirects', () => {
     expect(page.url()).toContain('/is/hver-eg-er');
   });
 });
+
+test.describe('unlisted budget page', () => {
+  for (const path of ['/en/budget', '/is/budget']) {
+    test(`${path} renders and is not indexable`, async ({ page }) => {
+      const response = await page.goto(path);
+      expect(response?.status()).toBe(200);
+      await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content', /noindex/);
+    });
+  }
+
+  test('is not in the sitemap', async ({ request }) => {
+    const sitemap = await (await request.get('/sitemap.xml')).text();
+    expect(sitemap).not.toContain('/budget');
+  });
+});

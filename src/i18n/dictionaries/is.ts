@@ -111,6 +111,16 @@ const is: Dictionary = {
     message: 'Þessi síða er ekki til. Kannski var hún aldrei til.',
     link: 'Heim',
   },
+  budget: {
+    title: 'budget: persónuvernd og skilmálar',
+    paragraphs: [
+      'budget er heimilisbókhaldstól til einkanota, ekki í atvinnuskyni. Eini notandi þess er eigandinn, Benedikt Valdez.',
+      'Í gegnum Enable Banking les það stöður og færslur af eigin bankareikningum eigandans. Aðgangurinn er eingöngu lesaðgangur: tólið getur hvorki greitt né breytt neinu í bankanum.',
+      'Gögnin eru eingöngu geymd í tölvu eigandans. Þau eru aldrei seld, afhent né send þriðja aðila og engin gögn annarra eru sótt.',
+      'Tólið er í boði eins og það er, til einkanota eigandans. Aðrir notendur eru engir og engir skilmálar gilda umfram þessa.',
+    ],
+    contact: 'Fyrirspurnir:',
+  },
   subscribe: {
     title: 'Áskrift',
     metaDescription: 'Mánaðarlegt bréf frá Benedikt. Aldrei oftar, stundum sjaldnar.',
