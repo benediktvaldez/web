@@ -138,6 +138,8 @@ const en = {
     submit: 'Subscribe',
     invalidEmail: 'Please enter a valid email address',
     error: 'Something went wrong. Please try again.',
+    rateLimited: 'Too many signups today. Please try again tomorrow.',
+    verificationFailed: 'Could not verify you are human. Please try again.',
     privacy: 'Just the monthly note. Unsubscribe any time.',
     successHeading: 'Almost there',
     successBody: 'Check your inbox to confirm.',
@@ -147,6 +149,7 @@ const en = {
     confirmExpiredBody: 'Subscribe again to get a fresh link.',
     confirmInvalidHeading: 'Link not valid',
     confirmInvalidBody: 'It may have already been used or copied incorrectly.',
+    unsubscribePromptHeading: 'Unsubscribe from the monthly note?',
     unsubscribeHeading: "You're unsubscribed",
     unsubscribeBody: 'Sorry to see you go.',
     resubscribe: 'Subscribe again',
@@ -253,6 +256,8 @@ export type Dictionary = {
     submit: string;
     invalidEmail: string;
     error: string;
+    rateLimited: string;
+    verificationFailed: string;
     privacy: string;
     successHeading: string;
     successBody: string;
@@ -262,6 +267,7 @@ export type Dictionary = {
     confirmExpiredBody: string;
     confirmInvalidHeading: string;
     confirmInvalidBody: string;
+    unsubscribePromptHeading: string;
     unsubscribeHeading: string;
     unsubscribeBody: string;
     resubscribe: string;

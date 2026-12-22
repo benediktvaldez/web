@@ -1,7 +1,8 @@
 'use server';
 
 import { z } from 'zod';
-import { and, eq } from 'drizzle-orm';
+import { and, count, eq, gt } from 'drizzle-orm';
+import { headers } from 'next/headers';
 import { Resend } from 'resend';
 import { render } from '@react-email/render';
 import { db } from '@/db';
@@ -9,11 +10,16 @@ import { subscribers, unsubscribeFeedback } from '@/db/schema';
 import { locales, type Locale } from '@/i18n/config';
 import { getDictionary } from '@/i18n/getDictionary';
 import { newToken, isConfirmTokenExpired } from './tokens';
+import { capWindowStart, isHoneypotFilled, isInResendCooldown, isOverDailyCap } from './guards';
+import { verifyTurnstile } from './turnstile';
 import { ConfirmSubscription } from '@/emails/ConfirmSubscription';
 
 const subscribeSchema = z.object({
   email: z.string().trim().toLowerCase().email(),
   locale: z.enum(locales),
+  // Anti-spam, see subscribe() below.
+  turnstileToken: z.string().max(4096).optional(),
+  honeypot: z.string().max(500).optional(),
 });
 
 export type SubscribeData = z.infer<typeof subscribeSchema>;
@@ -37,7 +43,21 @@ export async function subscribe(data: SubscribeData): Promise<ActionResult> {
     return { success: false, error: 'invalid_email' };
   }
 
-  const { email, locale } = parsed.data;
+  const { email, locale, turnstileToken, honeypot } = parsed.data;
+
+  // Bots fill every input they find. Fake success so they learn nothing.
+  if (isHoneypotFilled(honeypot)) {
+    return { success: true };
+  }
+
+  // The form posts straight to this action, so a bot can skip the page
+  // entirely. Turnstile is the check that holds up against that.
+  const h = await headers();
+  const ip = h.get('x-real-ip') ?? h.get('x-forwarded-for')?.split(',')[0]?.trim() ?? null;
+  const turnstile = await verifyTurnstile(turnstileToken, ip);
+  if (turnstile === 'failed') {
+    return { success: false, error: 'verification_failed' };
+  }
 
   try {
     const existing = await db
@@ -51,6 +71,23 @@ export async function subscribe(data: SubscribeData): Promise<ActionResult> {
 
     if (row?.status === 'confirmed') {
       return { success: true };
+    }
+
+    // Subscription bombing submits the same victim over and over. One
+    // confirmation email per address per cooldown window is enough.
+    if (row?.status === 'pending' && isInResendCooldown(row.createdAt)) {
+      return { success: true };
+    }
+
+    // created_at is reset every time a confirmation email goes out, so rows
+    // touched in the last 24 hours approximate emails sent in that window.
+    const [{ sent }] = await db
+      .select({ sent: count() })
+      .from(subscribers)
+      .where(gt(subscribers.createdAt, capWindowStart()));
+    if (isOverDailyCap(sent)) {
+      console.warn(`[subscribe] daily confirmation cap reached (${sent}), not sending`);
+      return { success: false, error: 'rate_limited' };
     }
 
     if (row && row.status !== 'unsubscribed') {
@@ -117,6 +154,81 @@ export async function confirmSubscription(token: string): Promise<ActionResult> 
   } catch {
     return { success: false, error: 'send_failed' };
   }
+}
+
+export type ConfirmTokenState = 'valid' | 'expired' | 'invalid';
+
+/**
+ * Read-only token check for rendering the confirm page. The page must not
+ * confirm on load: email security scanners open every link in a message, and
+ * would confirm subscriptions on the recipient's behalf. Confirming takes a
+ * button press (confirmSubscriptionAction).
+ */
+export async function checkConfirmToken(token: string | undefined): Promise<ConfirmTokenState> {
+  if (!token) return 'invalid';
+  try {
+    const row = (
+      await db
+        .select({ createdAt: subscribers.createdAt })
+        .from(subscribers)
+        .where(eq(subscribers.confirmToken, token))
+        .limit(1)
+    )[0];
+    if (!row) return 'invalid';
+    return isConfirmTokenExpired(row.createdAt) ? 'expired' : 'valid';
+  } catch {
+    return 'invalid';
+  }
+}
+
+export type ConfirmFormState = { status: 'idle' } | { status: 'confirmed' | 'expired' | 'invalid' };
+
+export async function confirmSubscriptionAction(
+  _prev: ConfirmFormState,
+  formData: FormData,
+): Promise<ConfirmFormState> {
+  const token = formData.get('token');
+  const result = await confirmSubscription(typeof token === 'string' ? token : '');
+  if (result.success) return { status: 'confirmed' };
+  return { status: result.error === 'expired' ? 'expired' : 'invalid' };
+}
+
+export type UnsubscribeTokenState = 'subscribed' | 'unsubscribed' | 'invalid';
+
+/**
+ * Read-only token check for rendering the unsubscribe page. Like the confirm
+ * page, loading it must not change anything: mail scanners open every link.
+ * Unsubscribing takes a button press (unsubscribeAction). The RFC 8058
+ * one-click POST in /api/unsubscribe is an explicit action and stays direct.
+ */
+export async function checkUnsubscribeToken(
+  token: string | undefined,
+): Promise<UnsubscribeTokenState> {
+  if (!token) return 'invalid';
+  try {
+    const row = (
+      await db
+        .select({ status: subscribers.status })
+        .from(subscribers)
+        .where(eq(subscribers.unsubscribeToken, token))
+        .limit(1)
+    )[0];
+    if (!row) return 'invalid';
+    return row.status === 'unsubscribed' ? 'unsubscribed' : 'subscribed';
+  } catch {
+    return 'invalid';
+  }
+}
+
+export type UnsubscribeFormState = { status: 'idle' | 'unsubscribed' | 'invalid' };
+
+export async function unsubscribeAction(
+  _prev: UnsubscribeFormState,
+  formData: FormData,
+): Promise<UnsubscribeFormState> {
+  const token = formData.get('token');
+  const result = await unsubscribe(typeof token === 'string' ? token : '');
+  return { status: result.success ? 'unsubscribed' : 'invalid' };
 }
 
 export async function unsubscribe(token: string): Promise<ActionResult> {
