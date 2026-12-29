@@ -14,8 +14,6 @@ const pages = [
   { path: '/is/ferilskra', name: 'Resume (IS)' },
   { path: '/en/lets-go', name: 'Wizard (EN)' },
   { path: '/is/byrjum', name: 'Wizard (IS)' },
-  { path: '/en/budget', name: 'Budget privacy (EN)' },
-  { path: '/is/budget', name: 'Budget privacy (IS)' },
 ];
 
 for (const { path, name } of pages) {
