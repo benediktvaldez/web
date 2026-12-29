@@ -3,7 +3,8 @@ import Link from 'next/link';
 import type { Locale } from '@/i18n/config';
 import { getLocalizedSlug } from '@/i18n/config';
 import { getDictionary } from '@/i18n/getDictionary';
-import { confirmSubscription } from '@/lib/newsletter/actions';
+import { checkConfirmToken } from '@/lib/newsletter/actions';
+import { ConfirmForm } from './ConfirmForm';
 import styles from '../page.module.css';
 
 type Props = {
@@ -20,30 +21,30 @@ export default async function ConfirmSubscriptionPage({ params, searchParams }: 
   const { token } = await searchParams;
   const locale = l as Locale;
   const t = await getDictionary(locale);
+  const writingHref = `/${locale}/${getLocalizedSlug('writing', locale)}`;
 
-  const result = token
-    ? await confirmSubscription(token)
-    : { success: false, error: 'invalid_token' as const };
-  const writingSlug = getLocalizedSlug('writing', locale);
+  // Loading this page never confirms anything: link scanners in corporate
+  // mail gateways open every URL they see. The visitor has to press the button.
+  const state = await checkConfirmToken(token);
 
-  let heading: string;
-  let body: string;
-  if (result.success) {
-    heading = t.subscribe.confirmSuccessHeading;
-    body = t.subscribe.confirmSuccessBody;
-  } else if ('error' in result && result.error === 'expired') {
-    heading = t.subscribe.confirmExpiredHeading;
-    body = t.subscribe.confirmExpiredBody;
-  } else {
-    heading = t.subscribe.confirmInvalidHeading;
-    body = t.subscribe.confirmInvalidBody;
+  if (state === 'valid' && token) {
+    return (
+      <section className="stagger">
+        <ConfirmForm token={token} t={t.subscribe} writingHref={writingHref} />
+      </section>
+    );
   }
+
+  const [heading, body] =
+    state === 'expired'
+      ? [t.subscribe.confirmExpiredHeading, t.subscribe.confirmExpiredBody]
+      : [t.subscribe.confirmInvalidHeading, t.subscribe.confirmInvalidBody];
 
   return (
     <section className={`${styles.section} stagger`}>
       <h1 className={styles.heading}>{heading}</h1>
       <p className={styles.intro}>{body}</p>
-      <Link href={`/${locale}/${writingSlug}`} className={styles.link}>
+      <Link href={writingHref} className={styles.link}>
         {t.subscribe.toWriting}
       </Link>
     </section>

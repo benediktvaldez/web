@@ -26,6 +26,12 @@ describe('CSP policy', () => {
     expect(policy).toMatch(/connect-src[^;]*wss:\/\/vercel\.live/);
   });
 
+  it('allowlists Cloudflare Turnstile script and challenge iframe', () => {
+    const policy = buildCspPolicy('n');
+    expect(policy).toMatch(/script-src[^;]*https:\/\/challenges\.cloudflare\.com/);
+    expect(policy).toMatch(/frame-src[^;]*https:\/\/challenges\.cloudflare\.com/);
+  });
+
   it('allows inline styles (React style props with CSS custom properties)', () => {
     const policy = buildCspPolicy('n');
     expect(policy).toMatch(/style-src[^;]*'unsafe-inline'/);
